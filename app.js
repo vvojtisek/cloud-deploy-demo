@@ -1,8 +1,24 @@
 const express = require('express');
 const app = express();
+app.disable('x-powered-by');
 
 const VERSION = process.env.APP_VERSION || require('./package.json').version;
 const SHOULD_FAIL = process.env.FAIL_HEALTH_CHECK === 'true';
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  next();
+});
 
 app.get('/', (req, res) => {
   res.send(`
@@ -21,7 +37,7 @@ app.get('/', (req, res) => {
         <div class="card">
           <h1>Application Dashboard</h1>
           <div class="status">System Operational</div>
-          <div class="version">Version: ${VERSION}</div>
+          <div class="version">Version: ${escapeHtml(VERSION)}</div>
         </div>
       </body>
     </html>
